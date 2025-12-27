@@ -1,0 +1,38 @@
+# 检索配置
+retrieval:
+  # 检索方法
+  method: "dense"  # dense, sparse, hybrid, gaze_guided
+  
+  # 向量化模型
+  embedding:
+    model: "sentence-transformers/all-MiniLM-L6-v2"
+    device: "cuda"  # cuda, cpu
+    batch_size: 32
+    max_length: 512
+  
+  # 向量数据库
+  vector_store:
+    type: "faiss"  # faiss, chroma, pinecone, qdrant
+    index_path: "data/processed/vector_index"
+    dimension: 384
+  
+  # 检索参数
+  search:
+    top_k: 5
+    similarity_threshold: 0.7
+    rerank: false
+    rerank_model: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+  
+  # 注视引导检索
+  gaze_guided:
+    enabled: false
+    weight: 0.3  # 注视权重 [0, 1]
+    attention_window: 200  # 毫秒
+    region_importance: true
+  
+  # BM25 (稀疏检索)
+  bm25:
+    k1: 1.5
+    b: 0.75
+    top_k: 10
+

@@ -1,0 +1,44 @@
+# 注视数据配置
+gaze:
+  # 数据路径
+  data_path: "data/external/gaze"
+  
+  # 注视数据格式
+  format: "csv"  # csv, json, edf
+  
+  # 注视数据字段
+  fields:
+    timestamp: "timestamp"
+    x: "gaze_x"
+    y: "gaze_y"
+    pupil: "pupil_size"
+    fixation: "fixation_duration"
+  
+  # 注视点处理
+  processing:
+    # 采样率 (Hz)
+    sampling_rate: 1000
+    
+    # 注视点检测阈值
+    fixation_threshold: 100  # 毫秒
+    saccade_threshold: 30    # 度/秒
+    
+    # 数据清洗
+    cleaning:
+      remove_blinks: true
+      interpolation: true
+      outlier_detection: true
+  
+  # 热图生成
+  heatmap:
+    enabled: true
+    resolution: [1920, 1080]
+    kernel_size: 50
+    sigma: 30
+  
+  # 区域划分
+  regions:
+    enabled: true
+    method: "grid"  # grid, roi, semantic
+    grid_size: [10, 10]
+

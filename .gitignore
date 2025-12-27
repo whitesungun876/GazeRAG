@@ -1,0 +1,35 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data / outputs
+data/external/
+data/processed/
+interim/
+processed/
+experiments/
+runs/
+test/
+
+# Index / embeddings / caches
+*.pkl
+*.faiss
+*.index
+*.npy
+*.npz
+
+# Logs
+*.log
+
+# PDF/figures (optional: keep if you want)
+# *.pdf
+# *.png

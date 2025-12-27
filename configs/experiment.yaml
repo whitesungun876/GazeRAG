@@ -1,0 +1,62 @@
+# 实验配置
+experiment:
+  # 实验名称
+  name: "gazerag_baseline"
+  
+  # 实验ID
+  experiment_id: null  # 自动生成
+  
+  # 随机种子
+  seed: 42
+  
+  # 数据集配置
+  dataset:
+    train: "data/processed/train.jsonl"
+    val: "data/processed/val.jsonl"
+    test: "data/processed/test.jsonl"
+  
+  # 模型配置
+  model:
+    base_model: "gpt-3.5-turbo"  # 或本地模型路径
+    temperature: 0.7
+    max_tokens: 512
+    top_p: 0.9
+  
+  # 训练配置（如果适用）
+  training:
+    epochs: 10
+    batch_size: 8
+    learning_rate: 2e-5
+    warmup_steps: 100
+    gradient_accumulation_steps: 4
+  
+  # 评估指标
+  metrics:
+    - "accuracy"
+    - "f1"
+    - "recall"
+    - "precision"
+    - "rouge"
+    - "bleu"
+    - "retrieval_precision"
+    - "retrieval_recall"
+  
+  # 输出路径
+  output:
+    log_dir: "experiments/logs"
+    run_dir: "experiments/runs"
+    figure_dir: "experiments/figures"
+    checkpoint_dir: "experiments/checkpoints"
+  
+  # 日志配置
+  logging:
+    level: "INFO"
+    format: "json"  # json, text
+    save_every: 100  # 每N步保存一次
+  
+  # 实验参数（可自定义）
+  params:
+    retrieval_top_k: 5
+    gaze_weight: 0.3
+    fusion_method: "weighted"  # weighted, concatenation, attention
+

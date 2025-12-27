@@ -1,0 +1,34 @@
+# 语料库配置
+corpus:
+  # 数据路径
+  data_path: "data/processed/corpus"
+  
+  # 语料库类型
+  type: "text"  # text, image, multimodal
+  
+  # 文档格式
+  format: "json"  # json, jsonl, txt, csv
+  
+  # 文档字段
+  fields:
+    - id
+    - content
+    - metadata
+  
+  # 分块设置
+  chunking:
+    enabled: true
+    chunk_size: 512
+    chunk_overlap: 50
+    strategy: "sentence"  # sentence, token, fixed
+  
+  # 预处理
+  preprocessing:
+    lowercase: false
+    remove_punctuation: false
+    remove_stopwords: false
+    tokenizer: "default"  # default, spacy, nltk
+
+
+
+
