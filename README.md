@@ -1,100 +1,213 @@
-# GazeRAG
+# GazeRAG: Anatomical Priors from Radiologists' Gaze for Retrieval-Augmented Generation
 
-Gaze-based Retrieval-Augmented Generation
+**GazeRAG** is a lightweight research framework that incorporates **radiologists' eye-gaze signals** as **interpretable anatomical priors** to guide document retrieval in retrieval-augmented generation (RAG) systems.  
+Rather than retraining retrievers or building complex multimodal models, GazeRAG injects gaze information as a **soft bias** into standard sparse–dense hybrid retrieval pipelines.
 
-## 项目简介
+This project was developed as part of the course **Computational Cognitive Science 3** at the **University of Copenhagen**.
 
-本项目实现了基于注视数据的检索增强生成（GazeRAG）方法。
+***
 
-## 项目结构
+## 🧠 Motivation
+
+Most RAG systems rely purely on textual similarity, even in domains like radiology where expert reasoning is fundamentally visual.  
+Eye-tracking studies show that radiologists' fixations align closely with diagnostically relevant anatomical regions (e.g., **lungs**, **mediastinum**, **pleura**).
+
+**Key question:**  
+> Can radiologists' gaze be transformed into interpretable anatomical priors that improve retrieval alignment — *without retraining retrievers or modifying generators*?
+
+GazeRAG answers this by isolating and studying the **retrieval component** of RAG under gaze-guided biases.
+
+***
+
+## 🧩 Overview
+
+**Core idea:**  
+Radiologists' gaze → anatomical regions → weighted anatomical priors → retrieval bias
+
+GazeRAG integrates gaze in two complementary ways:
+
+1. **Gaze-guided query expansion**  
+   Injects anatomy tokens (e.g., `left_lung`, `mediastinum`) into the query, weighted by gaze duration.  
+2. **Gaze-aware re-ranking**  
+   Re-orders retrieved documents based on alignment between gaze-derived anatomy and document anatomy tags.
+
+Both methods operate on top of a **hybrid sparse–dense retriever (BM25 + dense embeddings)**.
+
+***
+
+## 📁 Repository Structure
 
 ```
-gazerag/
-├─ README.md
-├─ LICENSE
-├─ .gitignore
-├─ .gitlab-ci.yml
-├─ pyproject.toml
-├─ Dockerfile
-├─ Makefile
-├─ .pre-commit-config.yaml
-├─ configs/                 # 实验&检索配置（YAML）
-├─ src/                     # 核心源码（按方法分层）
-├─ data/                    # 本地挂载占位（不入库）
-│  ├─ external/             # 原始压缩包/DUA数据（.gitignore）
-│  ├─ interim/              # 中间件产物（热图、tokens）
-│  └─ processed/            # 可共享的派生物（不含患者隐私）
-├─ notebooks/               # 探索&可视化
-├─ scripts/                 # 训练/评测/批处理脚本
-├─ experiments/             # 实验记录与结果快照
-│  ├─ logs/
-│  ├─ runs/                 # 每次run的指标json/表格
-│  └─ figures/              # 论文图表
-├─ docs/                    # 方法图、论文草图、API文档
-└─ ci/                      # CI辅助脚本
+GazeRAG/
+├── scripts/                  # Core pipeline scripts
+│   ├── build_bm25_index.py
+│   ├── doc_anatomy_tagger.py
+│   ├── align_and_filter_gaze.py
+│   ├── extract_gaze_concepts.py
+│   ├── run_gazerag_full.py
+│   └── sensitivity_sweep.py
+├── configs/                  # Experiment and model configs
+├── data/
+│   ├── external/             # (Not included) Raw datasets (e.g., EGD-CXR)
+│   └── processed/            # Processed gaze tokens and anatomy priors
+├── experiments/
+│   ├── runs/                 # Retrieval outputs and metrics
+│   └── analysis/             # Query-group and bootstrap analyses
+├── README.md
+├── pyproject.toml / requirements.txt
+└── main.tex                  # Course paper (LaTeX)
 ```
 
-## 安装
+> **Note:** Raw datasets and large indexes are intentionally excluded.  
+> See *Data Setup* below for instructions.
 
-### 基本安装
+***
+
+## 📊 Dataset
+
+GazeRAG is evaluated on **EGD-CXR**, an eye-gaze dataset for chest X-ray interpretation:
+
+- 1,142 chest X-ray studies  
+- Expert radiologists' fixation coordinates and durations  
+- Corresponding radiology reports  
+- 200 report-derived retrieval queries  
+
+**Dataset source:**  
+EGD-CXR (PhysioNet / *Scientific Data*)  
+➡️ Please follow the original dataset license and access instructions.
+
+***
+
+## ⚙️ Installation
+
+Create a clean Python environment (recommended):
 
 ```bash
-make install
+conda create -n gazerag python=3.11
+conda activate gazerag
+pip install -r requirements.txt
 ```
 
-### 开发环境安装
+Alternatively, using `pyproject.toml`:
 
 ```bash
-make install-dev
+pip install -e .
 ```
 
-## 使用方法
+***
+
+## Quick Start
 
 ```bash
-make run
+pip install -r requirements.txt
+python scripts/build_bm25_index.py
+python scripts/run_gazerag_full.py --mode hybrid_expansion
 ```
 
-## 开发
+***
 
-### 代码格式化
+## 🚀 Reproducing the Core Pipeline
 
-```bash
-make format
+Minimal reproduction path used in the paper:
+
+1. **Build retrieval corpus and BM25 index**
+   ```bash
+   python scripts/build_corpus.py
+   python scripts/build_bm25_index.py
+   ```
+2. **Tag documents with anatomical labels**
+   ```bash
+   python scripts/doc_anatomy_tagger.py \
+     --corpus data/processed/corpus_chunks.jsonl \
+     --out data/processed/corpus_chunks_tagged.jsonl
+   ```
+3. **Process and align gaze data**
+   ```bash
+   python scripts/align_and_filter_gaze.py \
+     --gaze data/external/EGD-CXR/eye_gaze.csv
+   ```
+4. **Extract gaze-to-anatomy priors**
+   ```bash
+   python scripts/extract_gaze_concepts.py
+   ```
+5. **Run retrieval experiments**
+   ```bash
+   python scripts/run_gazerag_full.py \
+     --mode hybrid_expansion
+   ```
+
+**Supported modes:**
+- `dense`  
+- `hybrid`  
+- `hybrid_expansion`  
+- `hybrid_rerank`  
+- `hybrid_combined`
+
+## Expected Outputs
+
+- Retrieval runs: `experiments/runs/*.jsonl`
+- Metrics: `experiments/runs/*.metrics.json`
+- Analysis: `experiments/analysis/*.csv`
+
+***
+
+## 📈 Evaluation
+
+**Metrics:**
+- MRR@10  
+- nDCG@10  
+- Recall@5 / Recall@10  
+
+**Additional analyses:**
+- Query-type grouping (anatomy-explicit vs. implicit)  
+- Sensitivity sweeps over gaze thresholds  
+- Bootstrap confidence intervals for ranking metrics  
+
+***
+
+## 🔍 Key Findings
+
+- Hybrid retrieval substantially outperforms dense-only baselines.  
+- Gaze integration yields small but stable improvements in ranking quality.  
+- Gaze primarily refines document order rather than retrieving entirely new documents.  
+- Effects are consistent across normalization and fusion strategies, supporting a **conservative soft-prior design**.
+
+***
+
+## ⚖️ Ethical Considerations
+
+- Eye-tracking data may be personally identifiable and reflect reading habits rather than diagnostic intent.  
+- GazeRAG is intended as a *human-in-the-loop retrieval aid*, **not a replacement for expert judgment**.
+
+***
+
+## 👩‍💻 Course & Authorship
+
+**Author:** Jieyu Lian  
+**Course:** Computational Cognitive Science 3  
+**Institution:** University of Copenhagen  
+
+---
+
+## 📚 Citation
+
+If you use or build upon this work, please cite the accompanying course paper:
+
+```bibtex
+@article{gazerag2024,
+  title={GazeRAG: Anatomical Priors from Radiologists' Gaze for Retrieval-Augmented Generation},
+  author={Lian, Jieyu},
+  year={2024}
+}
 ```
 
-### 代码检查
+***
 
-```bash
-make lint
-```
+## 📜 License
 
-### 运行测试
+This repository is released for **academic and educational use only**.  
+Please respect the licenses of all external datasets and models.
 
-```bash
-make test
-```
-
-## Docker
-
-### 构建镜像
-
-```bash
-make docker-build
-```
-
-### 运行容器
-
-```bash
-make docker-run
-```
-
-## 许可证
-
-MIT License
-
-## 贡献
-
-欢迎提交 Issue 和 Pull Request。
 
 
 
